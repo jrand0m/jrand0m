@@ -1,5 +1,5 @@
-# Hi Im Myke 👋
-Engineering manager, with strong SWE background. 
+# Hi 👋
+I'm engineering manager, with strong SWE background. 
 If you are here high chances that you are looking ot hire me, please feel free to look around.
 ## Mellyn nín maer
 I like gift people things that they actualy can put to use, the same I would prefer in the reverse. 
