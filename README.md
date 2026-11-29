@@ -10,6 +10,7 @@ Take a look around of my <a href="https://wishlist.nd0.me/">wish list</a>.
 <ul>
   <li>My <a  href="https://github.com/jrand0m/jrand0m/blob/master/goddies/ai/AGENTS.md">AGENTS.md</a></li>
   <li> Multistep LLM Development <a href="https://github.com/jrand0m/madskillz/">skills</a> for Claude Code</li>
+  <li><a href="https://github.com/jrand0m/lootarr">lootarr</a>: one lean binary for your whole media stack (<a href="https://jrand0m.github.io/lootarr/">docs</a>)</li>
 </ul>
 
 ## What I do
