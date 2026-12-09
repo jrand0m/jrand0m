@@ -133,8 +133,6 @@ date that a check turns red. No other TODOs, mocks posing as features, or "comin
 - Never commit to master directly: branch, pull request, green gates, merge.
 - Conventional commit messages (`feat:`, `fix:`, `chore:`, `docs:` ...) that say why and how it
   was proven.
-- No AI attribution in commits of published code: no `Co-Authored-By` trailer for an agent, no
-  "generated with" footer. A human co-author trailer only when I ask for it.
 - Before merging, squash the branch into one commit per kind (one `feat` with its docs folded
   in, one `fix`, one `chore`). Published history (master, tags, mirrors) is never rewritten and
   never force-pushed.
