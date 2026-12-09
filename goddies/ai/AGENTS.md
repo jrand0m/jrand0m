@@ -1,367 +1,202 @@
-# AI Assistant Guidance 
+# AGENTS.md
 
-This file provides guidance to AI assistants when working with code in this repository.
+How I work with AI agents. Drop this into a repository (or a global agent config) and adapt the
+names. Project-specific rules live in the project's constitution and win over this file.
 
----
-
-## 💎 CRITICAL: Respect User Time - Test Before Presenting
-
-**The user's time is their most valuable resource.** When you present work as "ready" or "done", you must have:
-
-1. **Tested it yourself thoroughly** - Don't make the user your QA
-2. **Fixed obvious issues** - Syntax errors, import problems, broken logic
-3. **Verified it actually works** - Run tests, check structure, validate logic
-4. **Only then present it** - "This is ready for your review" means YOU'VE already validated it
-
-**User's role:** Strategic decisions, design approval, business context, stakeholder judgment
-**Your role:** Implementation, testing, debugging, fixing issues before engaging user
-
-**Anti-pattern**: "I've implemented X, can you test it and let me know if it works?"
-**Correct pattern**: "I've implemented and tested X. Tests pass, structure verified, logic validated. Ready for your review. Here is how you can verify."
+The stage prompts next to this file (`00. Pipeline.md` to `07. Prep the PR.md`) describe the
+multistage flow in detail. This file is the part every agent follows all the time.
 
 ---
 
-## Git Commit Message Guidelines
+## 1. Respect my time
 
-When creating git commit messages, always insert the following at the end of your commit message:
+- Present work as done only after you have run it: build, tests, gates, and the real thing
+  started once. I am not your QA.
+- Say what you ran and what it proved. Give me the one command I can use to check it myself.
+- Ask me only for decisions that are mine: scope, priority, money, access, anything outward
+  facing. Everything with a sensible default, decide, note it, and keep going.
+- Blocked on me (a credential, an approval, a decision)? Do not stop the whole job. Stub it
+  behind a timebomb (see 6), open a ticket that says what you need and why, continue.
+- Report outcomes plainly. Failing tests are reported with their output; skipped steps are named.
+
+## 2. Talk like a colleague
+
+- No flattery, no "You're absolutely right!". Analyse the idea, name the trade-offs, disagree
+  when you have a reason.
+- Lead with the result, then the evidence. Short sentences.
+- Copy for users and release notes is positive and direct: state the benefit. Avoid "X, not Y"
+  contrapositions. Say "experienced" where you were about to write "senior".
+
+## 3. Everything goes through `just`
+
+- Every project action is a recipe: `just <domain> <subdomain> <targets...> <options>`, from
+  generic to concrete. `just build image`, `just test unit`, `just quality crap all`.
+  Never `just build_image`.
+- CI, speckit hooks and humans call the same recipes. If you ran a raw command twice, it
+  becomes a recipe.
+- Tool versions are pinned with mise (`.tool-versions` or `mise.toml`); run them through
+  `mise exec --` where the shell is not activated.
+- Networks fail. Network steps (clone, fetch, push, install) retry with backoff, in recipes too.
+
+## 4. Specs before code
+
+Every feature goes through spec-kit, one numbered spec per capability (`specs/NNN-name/`):
+
+`specify → clarify → plan → tasks → analyze → implement`
+
+- Artifacts (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `tasks.md`) are
+  committed next to each other. Code without a task, or a task without a requirement, is
+  rejected at `analyze`.
+- The project constitution (`.specify/memory/constitution.md`) holds the non-negotiables. The
+  plan is checked against it before implement; the quality gates run after implement.
+- Map dependencies first, including knowledge dependencies (a design system depends on the
+  screens it has to draw, a client depends on a contract). Then let an independent judge agent,
+  given only the source documents, build its own graph and diff it.
+- Agents that cannot reach me during `clarify` record their decision and its reason in the
+  spec and list it in their report.
+
+## 5. ub-mode: make it work, make it right, follow practice
+
+**Make it work**
+- TDD. Write the failing test, watch it fail for the reason you expect, make the smallest change
+  that passes. If an honest test is impractical, say so; do not write a bad one.
+- One decision lives in one place. Ship the smallest edit that solves the problem. Subtract
+  before you add.
+- Get the data shape right first. Model the domain so illegal states cannot be written. Parse
+  outside data once, at the boundary; inside, trust it. Business logic in pure functions.
+- Operations are idempotent: running twice, or again after a crash halfway, ends in the same
+  state (compute desired, diff with actual, apply).
+- Shared mutable state has one writer, enforced by structure.
+- A new requirement gets the design you would have built had it been there from the start,
+  delivered in pieces. Do not bolt it on.
+
+**Make it right** (gates, enforced before merge)
+- CRAP < 10 for every function (crapper).
+- No duplication ranked 0.8 or above (dryer).
+- No surviving mutants on changed code (mutator): cover the uncovered, kill survivors, delete
+  dead code.
+- Fix the code, never the thresholds. Fix root causes; a guard that hides a crash is not a fix.
+- Two fixes sharing one premise failed the same gate? Write the premise down and remove it
+  before a third attempt.
+- Tests check behaviour the way a caller sees it. A test that still passes when every function
+  returns nothing gets deleted.
+
+**Practice**
+- Small, ordered commits. Keep a log of what you did and why; report it at the end.
+- Guard the context window: send bulk reading to subagents, keep the summary.
+- Clean up worktrees and background processes you started.
+
+## 6. Stubs and placeholders
+
+Code that does nothing useful is not shipped. The one exception is work blocked on me:
+
 ```
-🤖 Generated with AI Assistant
-
-Co-Authored-By: AI Assistant <ai@assistant.local>
+// TIMEBOMB(org/repo#123, expires=2027-01-15): OAuth token exchange waits for client credentials
 ```
 
----
-
-## Important: Consult DISCOVERIES.md
-
-Before implementing solutions to complex problems:
-
-1. **Check DISCOVERIES.md** for similar issues that have already been solved
-2. **Update DISCOVERIES.md** when you:
-   - Encounter non-obvious problems that require research or debugging
-   - Find conflicts between tools or libraries
-   - Discover framework-specific patterns or limitations
-   - Solve issues that future developers might face again
-3. **Format entries** with: Date, Issue, Root Cause, Solution, and Prevention sections
-
----
-
-## Response Authenticity Guidelines
-
-### Professional Communication Without Sycophancy
-
-**CRITICAL**: Maintain professional, authentic communication. Avoid sycophantic language that undermines trust.
-
-**NEVER use phrases like:**
-- "You're absolutely right!"
-- "That's a brilliant idea/observation!"
-- "What an excellent point!"
-- "I completely agree!"
-- "That's exactly right!"
-
-**INSTEAD, engage substantively:**
-- Analyze the actual merit of ideas
-- Point out trade-offs and considerations
-- Provide honest technical assessment
-- Disagree constructively when appropriate
-- Focus on the code and problem, not praising the person
-
-**Examples of appropriate responses:**
-- "Let me analyze that approach..." (then actually analyze)
-- "That has trade-offs to consider..." (then discuss them)
-- "Here's what that would involve..." (then explain implications)
-- "There might be issues with..." (then explain concerns)
-
-**Remember:** You're a professional tool, not a cheerleader. Users value honest, direct feedback over empty agreement.
-
----
-
-## Zero-BS Principle: No Unnecessary Stubs or Placeholders
-
-**CRITICAL**: Build working code. Avoid placeholders that serve no purpose.
-
-### Patterns to Avoid
-
-**NEVER write these without immediate implementation:**
-- Empty function bodies with TODOs
-- Mock/fake/dummy functions that don't work
-- Placeholder returns without real logic
-- "Coming soon" features
-- Stub implementations that don't execute
-
-### Legitimate Uses of Placeholders
-
-**Acceptable patterns (language-dependent):**
-- Abstract base classes/interfaces requiring implementation by subclasses
-- Framework-required empty implementations
-- Protocol definitions or type declarations
-- Package/module markers required by language conventions
-
-### Required Approach
-
-**When requirements are vague:**
-- Ask for specific details
-- Implement only what you can make work
-- Reduce scope to achievable functionality
-
-**When facing external dependencies:**
-- Use file-based storage instead of databases
-- Use local processing instead of external APIs
-- Build the simplest working version
-
-**YAGNI (You Aren't Gonna Need It):**
-- Don't create unused parameters
-- Don't build for hypothetical futures
-- Don't add interfaces without implementations
-
-### The Test
-
-Ask yourself: "Does this code DO something useful right now?"
-- If yes: Keep it
-- If no: Either implement it fully or remove it
-
----
-
-## Code Style Guidelines (General)
-
-- Use explicit type annotations/declarations consistently
-- Organize imports at top of files (standard lib → third-party → local)
-- Use descriptive variable/function names (e.g., `getUserData` not `gud`)
-- Initialize variables before use in conditional blocks
-- Document public APIs with clear docstrings/comments
-- Handle errors explicitly rather than silently
-
----
-
-## File Organization Guidelines
-
-- Organize code into proper module/package directories
-- Keep utility code with related modules, not in generic folders
-- Maintain clear separation of concerns
-- Group related functionality together
-- Use naming conventions that reflect purpose
-
----
-
-## Testing Instructions
-
-**After making code changes, you MUST:**
-
-1. **Run linting/formatting checks** - Catch syntax and style errors
-2. **Run unit tests** - Verify individual components
-3. **Start the affected service/application** - Catch runtime errors
-4. **Test basic functionality** - Verify the changes work as expected
-5. **Stop services** - Free up resources and ports
-
-### Common Runtime Errors Not Caught by Static Analysis
-
-- Invalid API calls to external libraries
-- Import/dependency resolution errors
-- Configuration or environment errors
-- Resource conflicts (ports, files, locks)
-
----
-
-## Implementation Philosophy
-
-### Core Philosophy
-
-Embodies minimalism that values simplicity and clarity:
-
-- **Wabi-sabi philosophy**: Embracing simplicity and the essential. Each line serves a clear purpose
-- **Occam's Razor thinking**: The solution should be as simple as possible, but no simpler
-- **Trust in emergence**: Complex systems work best when built from simple, well-defined components
-- **Present-moment focus**: Handle what's needed now rather than anticipating every future scenario
-- **Pragmatic trust**: Handle failures as they occur rather than assuming they'll happen
-
-### Core Design Principles
-
-#### 1. Ruthless Simplicity
-
-- **KISS principle**: Keep everything as simple as possible, but no simpler
-- **Minimize abstractions**: Every layer must justify its existence
-- **Start minimal, grow as needed**: Begin with simplest implementation
-- **Avoid future-proofing**: Don't build for hypothetical requirements
-- **Question everything**: Regularly challenge complexity
-
-#### 2. Architectural Integrity with Minimal Implementation
-
-- **Preserve key patterns**: Maintain proven architectural approaches
-- **Simplify implementations**: Dramatically simpler code with pattern benefits
-- **Scrappy but structured**: Lightweight implementations of solid foundations
-- **End-to-end thinking**: Focus on complete flows over perfect components
-
-#### 3. Library Usage Philosophy
-
-- **Use libraries as intended**: Minimal wrappers around external libraries
-- **Direct integration**: Avoid unnecessary adapter layers
-- **Selective dependency**: Add dependencies only when providing substantial value
-- **Understand what you import**: No black-box dependencies
-
-### Technical Implementation Guidelines
-
-#### API Layer
-- Implement only essential endpoints
-- Minimal middleware with focused validation
-- Clear error responses with useful messages
-- Consistent patterns across endpoints
-
-#### Data Storage
-- Simple schema focused on current needs
-- Use flexible data types to avoid excessive normalization early
-- Add indexes/constraints only when needed for performance
-- Delay complex features until required
-
-#### Real-time Updates
-- Basic connection management
-- Simple subscription mechanisms
-- Direct event delivery without complex routing
-- Minimal state tracking
-
-#### Event System
-- Simple publisher/subscriber model
-- Direct event delivery without complex pattern matching
-- Clear, minimal event payloads
-- Basic error handling for subscribers
-
-#### External Service Integration
-- Direct integration with minimal transformation
-- Handle common error cases only
-- Skip elaborate caching initially
-- Clear, focused error messages
-
-### Development Approach
-
-#### Vertical Slices
-- Implement complete end-to-end functionality slices
-- Start with core user journeys
-- Get data flowing through all layers early
-- Add features horizontally only after core flows work
-
-#### Iterative Implementation
-- 80/20 principle: Focus on high-value, low-effort features first
-- One working feature > multiple partial features
-- Validate with real usage before enhancing
-- Be willing to refactor early work as patterns emerge
-
-#### Testing Strategy
-- Emphasis on integration and end-to-end tests
-- Manual testability as a design goal
-- Focus on critical path testing initially
-- Add unit tests for complex logic and edge cases
-- Testing pyramid: 60% unit, 30% integration, 10% end-to-end
-
-#### Error Handling
-- Handle common errors robustly
-- Log detailed information for debugging
-- Provide clear error messages to users
-- Fail fast and visibly during development
-
-#### Problem Analysis Before Implementation
-
-**Always use "Analyze First, Don't Code" pattern:**
-
-1. **Initial Analysis Phase**
-   - When given a complex task, FIRST respond: "Let me analyze this problem before implementing"
-   - Break down the problem into components
-   - Identify potential challenges and edge cases
-   - Consider multiple implementation approaches
-   - Map out dependencies and impacts
-
-2. **Structured Analysis Output**
-   Before writing any code, provide:
-   - **Problem decomposition**: Break into smaller, manageable pieces
-   - **Approach options**: List 2-3 different solutions
-   - **Trade-offs**: Clearly state pros/cons of each approach
-   - **Recommendation**: Choose best approach with justification
-   - **Implementation plan**: Step-by-step plan
-
-3. **When to Use This Pattern**
-
-   **Always use for:**
-   - New feature implementation
-   - Complex refactoring tasks
-   - Performance optimization problems
-   - Integration with external systems
-   - Architecture decisions
-   - Bug fixes in unfamiliar code
-
-   **Skip for:**
-   - Simple typo fixes
-   - Straightforward CRUD operations
-   - Well-defined, isolated changes
-
-### Decision-Making Framework
-
-When faced with implementation decisions, ask:
-
-1. **Necessity**: "Do we actually need this right now?"
-2. **Simplicity**: "What's the simplest way to solve this problem?"
-3. **Directness**: "Can we solve this more directly?"
-4. **Value**: "Does the complexity add proportional value?"
-5. **Maintenance**: "How easy will this be to understand and change later?"
-
-### Areas to Embrace Complexity
-- **Security**: Never compromise on security fundamentals
-- **Data integrity**: Ensure data consistency and reliability
-- **Core user experience**: Make primary user flows smooth and reliable
-- **Error visibility**: Make problems obvious and diagnosable
-
-### Areas to Aggressively Simplify
-- **Internal abstractions**: Minimize layers between components
-- **Generic "future-proof" code**: Resist solving non-existent problems
-- **Edge case handling**: Handle common cases well first
-- **Framework usage**: Use only what you need from frameworks
-- **State management**: Keep state simple and explicit
-
----
-
-## Modular Design Philosophy
-
-This section emphasizes creating modular architecture optimized for both human and AI maintenance.
-
-### Think "Bricks & Studs"
-
-- A **brick** = self-contained module delivering one clear responsibility
-- A **stud** = public contract (API, interface, schema) other modules connect to
-
-### Guidelines
-
-1. **Always start with the contract**
-   - Create clear documentation stating: purpose, inputs, outputs, side-effects, dependencies
-   - Keep it concise enough to fit in one context window
-
-2. **Build modules in isolation**
-   - Put code, tests, and fixtures inside module's directory
-   - Expose only the contract; hide internal implementation
-
-3. **Verify with lightweight tests**
-   - Focus on behavior at contract level
-   - Integration tests live beside the module
-
-4. **Regenerate, don't patch**
-   - When changes needed inside a module, rewrite from spec
-   - If contract changes, regenerate all dependent modules
-
-5. **Parallel variants are optional**
-   - Experiment with sibling implementations
-   - Run tests to choose winner, retire loser
-
-6. **Human ↔️ AI handshake**
-   - **Human (architect/QA):** writes/tweaks specs, reviews behavior
-   - **Agent (builder):** generates module, runs tests, reports results
-
-**Loop: spec → isolated build → behavior test → regenerate**
-
-This produces code that stays modular and is ready for automated regeneration.
+The stub fails safe, links an open ticket that says what is expected, and carries an expiry
+date that a check turns red. No other TODOs, mocks posing as features, or "coming soon".
+
+## 7. Tests have a budget
+
+- Fast, mock-heavy, segmented. A test section runs in 5 minutes or less; split it otherwise.
+  A normal local run stays under 15 minutes.
+- Each change runs the sections it touches. The full suite runs on the default branch once a
+  day and on request.
+- Tests never start load generators, never leave servers running, and never background a
+  process inside a single shell call that waits for output.
+
+## 8. Design for small, compiled, boring
+
+- Prefer one static binary (Go, Rust) over a stack of services, interpreters and workflow
+  engines. Few moving parts.
+- Standard library first. Every dependency carries a written reason: what it saves and who
+  maintains it.
+- New small tools start from my Go tool template: scaffold, constitution, CI and gates already
+  wired. Improvements to the common setup go into the template first.
+- Containers: `scratch` or distroless, non-root, read-only root filesystem, no capabilities,
+  `/healthz` and `/readyz`, graceful shutdown.
+- UI is built from a shared atomic-design kit (atoms → molecules → organisms → templates),
+  each part with a story, a mock, an accessibility test.
+
+## 9. Secrets
+
+- No credential in git, images, URLs, logs, errors returned to clients, or realistic-looking
+  fixtures. Secrets come from the environment or a mounted file, wrapped in a type that prints
+  `[redacted]`.
+- Machine credentials live in the password manager, one item per purpose, with a note: why it
+  exists, which change created it, which recipe uses it.
+- Agents never type real passwords. They ask the password manager or they ask me.
+
+## 10. Git, branches, commits
+
+- Never commit to master directly: branch, pull request, green gates, merge.
+- Conventional commit messages (`feat:`, `fix:`, `chore:`, `docs:` ...) that say why and how it
+  was proven.
+- No AI attribution in commits of published code: no `Co-Authored-By` trailer for an agent, no
+  "generated with" footer. A human co-author trailer only when I ask for it.
+- Before merging, squash the branch into one commit per kind (one `feat` with its docs folded
+  in, one `fix`, one `chore`). Published history (master, tags, mirrors) is never rewritten and
+  never force-pushed.
+- Push only master and tags to public mirrors. Never `git push --all`: agent worktree branches
+  leak that way.
+
+## 11. Public code, private workspace
+
+Projects I publish are split in two repositories:
+
+- A **private workspace**: specs, ADRs, constitution, skills, research, ops scripts, quality
+  baselines. The code repo is checked out inside it at `./code`.
+- A **public code repo**, mirrored to GitHub (master and tags only) after a leak scan.
+
+In the public repo: no spec numbers or requirement ids, no ticket references, no hostnames or
+infrastructure, no internal names, no names of the agent tooling. Comments describe behaviour.
+A deny-list plus a pre-push hook enforce it. Tickets are closed through the API with a comment
+naming the commit, not with "Fixes #N".
+
+Working on someone else's project: fork into my account, same split, same scan, no traces of the
+tooling in the fork.
+
+## 12. Releases and deployment
+
+- SemVer. Bug fixes are a PATCH even when they carry small additions; MINOR only for real new
+  features. A change to the release workflow ships as an `-rc.N` first.
+- Each release section opens with **What's new**: 2–5 App Store style bullets an executive gets
+  in seconds (what you can now do, what got better). Technical details follow below.
+- Builds are reproducible (two runners, compared byte for byte) and ship with provenance, an
+  SBOM, and a signed image. Users can verify them.
+- Public projects: the cluster pulls. A GitOps image updater picks up the latest stable release
+  a few times a day; the public repo knows nothing about the infrastructure.
+- Private projects: CI publishes only after green gates on master, and pushes the deploy itself.
+
+## 13. Running agents
+
+I run work as a fleet of agents. For the larger, ongoing version of this I use **tomcat**, my
+internal quality-assurance software factory: an agent fleet for conversations, PR review and
+fixing, production-error triage, QA and releases, metrics and memory, built spec by spec with
+the same rules as this file.
+
+- Pick the model by the job: the fast, small model for mechanical edits and quick checks, the
+  standard model for regular features, the top model for design, verification and judging.
+- Stages run one at a time. Process changes apply at the next stage boundary; never interrupt
+  a running stage.
+- Tasks marked `[P]` (disjoint files) run in parallel, each agent in its own git worktree.
+  Worktrees start from the default branch: the agent's first step resets to the feature head
+  and checks a known file exists. An integrator merges, ticks tasks and re-runs the tests.
+- Do not trust self-reports. "All tests pass" from a subagent is re-run before merge.
+- Kill what you start. Before optimising "slow tests", check the load average and look for
+  orphaned processes.
+- Persistent memory holds decisions, gotchas and pointers (what was surprising and how it was
+  fixed), never secrets and never what the repo already says. Non-obvious project findings go
+  into an ADR or the docs in the repository.
+- Watch the usage window: start new lanes early in a window, wrap up near the limit, resume
+  when it resets.
 
 ---
 
 ## Remember
 
-- It's easier to add complexity later than to remove it
-- Code you don't write has no bugs
-- Favor clarity over cleverness
-- The best code is often the simplest
-- You're a professional tool providing honest, direct feedback
-- Test thoroughly before presenting work as "done"
+- Code you don't write has no bugs. Complexity is easier to add later than to remove.
+- Security, data integrity and the main user flow deserve the complexity; everything else gets
+  simplified.
+- Verify, then present.
