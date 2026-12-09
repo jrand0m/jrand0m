@@ -57,7 +57,7 @@ Take a look around of my <a href="https://wishlist.nd0.me/">wish list</a>.
 ## Social
 <ul>
   <li>Instagram → jrand0m (surprise, surprise 🍎)</li>
-  <li>Website/Blog → <a href="https://blog.nd0.me/">blog.nd0.me</li>
+  <li>CV → <a href="https://cv.nd0.me/">here</li>
   <li>Email → use my commit mail 🌚</li>
   <li>My Wish List → <a href="https://wishlist.nd0.me/">wishlist.nd0.me</a></li>
 </ul>
